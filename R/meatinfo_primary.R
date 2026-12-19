@@ -43,7 +43,7 @@ primary_model_data <- function(model_name=NULL) {
                                                         "to predicting bacterial growth in food. International Journal of Food",
                                                         "Microbiology, 23(3-4), 277-294. https://doi.org/10.1016/0168-1605(94)90157-0")
                                             ),
-                       Baranyi_noStationary = list(identifier = "Baranyi_noLag",
+                       Baranyi_noStationary = list(identifier = "Baranyi_noStationary",
                                             name = "Isothermal Baranyi model without stationary phase",
                                             pars = c("logN0", "lambda", "mu"),
                                             model = iso_Baranyi_noStat,

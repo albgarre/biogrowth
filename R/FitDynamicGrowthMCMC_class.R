@@ -263,7 +263,8 @@ predict.FitDynamicGrowthMCMC <- function(object, times=NULL, newdata = NULL, ...
                            object$best_prediction$primary_pars,
                            object$best_prediction$sec_models,
                            newdata,
-                           logbase_mu = object$logbase_mu 
+                           logbase_mu = object$logbase_mu,
+                           logbase_logN = object$logbase_logN
     )
     
     pred$simulation$logN

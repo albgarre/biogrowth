@@ -60,11 +60,21 @@ full_Ratkowski <- function(x, xmin, xmax, c) {
 
     b <- 1 # Does not affect predictions (see supp. material)
 
-    xopt <- (lambertW0(exp(-xmin*c + xmax*c + 1)) + c*xmin - 1)/c
+    z <- c * (xmax - xmin) + 1
+    if (is.finite(z) && z > 700) {
+        w <- z - log(z) + log(z) / z
+        for (iter in 1:4) {
+            w <- w - (w + log(w) - z) / (1 + 1 / w)
+        }
+        xopt <- (w + c * xmin - 1) / c
+        mu_opt <- b * (xopt - xmin) * (1 - 1 / w)
+    } else {
+        w <- lambertW0(exp(z))
+        xopt <- (w + c * xmin - 1) / c
+        mu_opt <- b * (xopt - xmin) * (-expm1(c * (xopt - xmax)))
+    }
 
-    mu_opt <- b*(xopt - xmin)*(1 - exp(c*(xopt - xmax)))
-
-    gamma <- b*(x - xmin)*(1 - exp(c*(x - xmax)))
+    gamma <- b * (x - xmin) * (-expm1(c * (x - xmax)))
     gamma <- gamma/mu_opt
     gamma <- gamma^2
 
@@ -97,7 +107,7 @@ Aryani_model <- function(x, xmin, xhalf) {
 
 #' Secondary Rosso model for water activity
 #'
-#' Secondary model for water activity as defined by Aryani et al. (2001).
+#' Secondary model for water activity as defined by Rosso and Robinson (2001).
 #'
 #' @param x Value of the environmental factor (in principle, aw).
 #' @param xmin Minimum value for growth (in principle, aw).
@@ -127,8 +137,9 @@ Rossoaw_model <- function(x, xmin) {
 #'
 inhibitory_model <- function(x, MIC, alpha) {
   
-  gamma <- 1 - (x/MIC)^alpha
+  gamma <- 1 - (pmax(x, 0)/MIC)^alpha
   
+  gamma[x < 0] <- 1
   gamma[x > MIC] <- 0
   
   return(gamma)

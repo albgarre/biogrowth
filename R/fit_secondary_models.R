@@ -24,7 +24,7 @@ calculate_gammas_secondary <- function(sec_model_names, my_data, secondary_model
         this_x <- my_data[[this_condition]]
         this_sec <- secondary_models[[this_condition]]
 
-        this_gamma <- switch(this_sec$mode,
+        this_gamma <- switch(this_sec$model,
                              CPM = CPM_model(this_x, this_sec$xmin,
                                              this_sec$xopt, this_sec$xmax, this_sec$n),
                              Zwietering = zwietering_gamma(this_x, this_sec$xmin, this_sec$xopt, this_sec$n),
@@ -93,7 +93,7 @@ get_secondary_residuals <- function(this_p, my_data,
     if (transformation == "sq") {
         out_res <- sqrt(my_data$pred_mu) - my_data$sq_mu
     } else if (transformation == "log") {
-        out_res <- log(my_data$pred_mu) - my_data$log_mu
+        out_res <- log10(my_data$pred_mu) - my_data$log_mu
     } else if (transformation == "none") {
         out_res <- my_data$pred_mu - my_data$mu
     } else {

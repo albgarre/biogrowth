@@ -179,11 +179,19 @@ make_guess_coupled <- function(fit_data,
     
     ## Guess for logC0
     
-    C0 <- mean(fit_data$lambda * fit_data$mu, na.rm = TRUE)
+    h0 <- mean(fit_data$lambda * fit_data$mu, na.rm = TRUE)
+    
+    if (!is.finite(h0) || h0 <= 0) {
+      logC0 <- 0
+    } else if (h0 > 700) {
+      logC0 <- -h0 / log(10)
+    } else {
+      logC0 <- log10(1 / expm1(h0))
+    }
     
     ## Return
     
-    c(Tmin = Tmin, b = b, logC0 = log10(C0))
+    c(Tmin = Tmin, b = b, logC0 = logC0)
 
   } else if (mode == "one_step") {
 
@@ -209,7 +217,7 @@ make_guess_coupled <- function(fit_data,
       ) %>%
       map(
         ~ pivot_wider(., names_from = "par", values_from = "values") %>%
-          mutate(lambda = (1-mu)/(logN0 - int),
+          mutate(lambda = ifelse(mu > 0, (logN0 - int) / mu, NA_real_),
                  mu = mu*log(10)
                  )
       ) %>%
@@ -230,12 +238,14 @@ make_guess_coupled <- function(fit_data,
     
     ## Guess for logC0
     
-    C0 <- mean(quickprimary$lambda * quickprimary$mu, na.rm = TRUE)
+    h0 <- mean(quickprimary$lambda * quickprimary$mu, na.rm = TRUE)
     
-    if (C0 <= 0) {
+    if (!is.finite(h0) || h0 <= 0) {
       logC0 <- 0
+    } else if (h0 > 700) {
+      logC0 <- -h0 / log(10)
     } else {
-      logC0 = log10(C0)
+      logC0 <- log10(1 / expm1(h0))
     }
     
     ## Return

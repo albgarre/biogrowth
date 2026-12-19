@@ -187,7 +187,7 @@ vcov.FitDynamicGrowth <- function(object, ...) {
     if (!is.numeric(covar)) {
         warning("Cannot estimate covariance; system is singular")
         
-        param  <- object$par
+        param  <- coef(object)
         p      <- length(param)
         
         covar <- matrix(data = NA, nrow = p, ncol = p)
@@ -269,7 +269,8 @@ predict.FitDynamicGrowth <- function(object, times = NULL, newdata = NULL, ...) 
                            object$best_prediction$primary_pars,
                            object$best_prediction$sec_models,
                            newdata,
-                           logbase_mu = object$logbase_mu 
+                           logbase_mu = object$logbase_mu,
+                           logbase_logN = object$logbase_logN
     )
     
     pred$simulation$logN

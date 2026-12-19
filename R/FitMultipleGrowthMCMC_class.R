@@ -276,7 +276,8 @@ predict.FitMultipleGrowthMCMC <- function(object, env_conditions, times=NULL, ..
                            my_model$primary_pars,
                            my_model$sec_models,
                            env_conditions,
-                           logbase_mu = object$logbase_mu 
+                           logbase_mu = object$logbase_mu,
+                           logbase_logN = object$logbase_logN
     )
     
     pred$simulation$logN

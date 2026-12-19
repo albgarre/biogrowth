@@ -83,7 +83,7 @@ make_guess_primary <- function(fit_data, primary_model,
     
     ## Guess for lambda
     
-    lambda <- min(fit_data$time[which(fit_data$time > logN0 + .5)], na.rm = TRUE)
+    lambda <- min(fit_data$time[which(fit_data$logN > logN0 + .5)], na.rm = TRUE)
     
     ## Gues for logNmax
     
@@ -188,7 +188,7 @@ make_guess_factor <- function(fit_data, sec_model, factor
     
     ## guess for xhalf
     
-    xhalf <- (xopt-xmin)/2
+    xhalf <- (xmin + xopt)/2
     
     ## guess for MIC
     

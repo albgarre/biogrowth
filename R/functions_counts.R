@@ -330,7 +330,7 @@ time_to_size <- function(model,
                        
                        unique_vals <- unique(x$logN)
                        
-                       if (length(unique_vals < 2)) {
+                       if (length(unique_vals) < 2) {
                            
                            approx(x$logN, x$time, size, method = "constant",
                                   ties = function(x) min(x, na.rm = TRUE)
@@ -356,7 +356,7 @@ time_to_size <- function(model,
                        
                        unique_vals <- unique(x$logN)
                        
-                       if (length(unique_vals < 2)) {
+                       if (length(unique_vals) < 2) {
                            
                            approx(x$logN, x$time, size, method = "constant",
                                   ties = function(x) min(x, na.rm = TRUE)

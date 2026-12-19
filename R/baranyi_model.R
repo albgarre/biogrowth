@@ -22,7 +22,13 @@ dBaranyi <- function(time, state, pars, env_func, sec_models) {
     pars <- as.list(pars)
     state <- as.list(state)
 
-    alpha <- state$Q/(1 + state$Q)
+    use_log_q <- "q" %in% names(state)
+    if (use_log_q) {
+        q <- state$q
+        alpha <- ifelse(q > 35, 1, ifelse(q < -35, exp(q), 1 / (1 + exp(-q))))
+    } else {
+        alpha <- ifelse(is.infinite(state$Q) & state$Q > 0, 1, state$Q / (1 + state$Q))
+    }
     beta <- 1 - state$N/pars$Nmax
 
 
@@ -33,11 +39,14 @@ dBaranyi <- function(time, state, pars, env_func, sec_models) {
 
 
     dN <- alpha * mu * beta * state$N 
-    dQ <- mu*state$Q
-
-
-    list(c(dQ = dQ,
-           dN = dN))
+    if (use_log_q) {
+        list(c(dq = mu,
+               dN = dN))
+    } else {
+        dQ <- mu*state$Q
+        list(c(dQ = dQ,
+               dN = dN))
+    }
 }
 
 
