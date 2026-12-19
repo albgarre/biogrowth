@@ -214,7 +214,7 @@ vcov.FitSecondaryGrowth <- function(object, ...) {
     if (!is.numeric(covar)) {
         warning("Cannot estimate covariance; system is singular")
         
-        param  <- object$par
+        param  <- coef(object)
         p      <- length(param)
         
         covar <- matrix(data = NA, nrow = p, ncol = p)

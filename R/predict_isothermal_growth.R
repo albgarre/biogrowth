@@ -14,20 +14,51 @@
 #'
 #' @return Numeric vector with the predicted microbial count.
 #'
+log_add_exp <- function(a, b) {
+  m <- pmax(a, b)
+  ifelse(is.infinite(m), m, m + log(exp(a - m) + exp(b - m)))
+}
+
+log_baranyi_num <- function(u, v) {
+  n <- max(length(u), length(v))
+  if (n == 0L) {
+    return(numeric(0))
+  }
+  u_vec <- rep_len(u, n)
+  v_vec <- rep_len(v, n)
+  pos_v <- is.finite(v_vec) & (v_vec >= 0)
+  out <- rep(NA_real_, n)
+  if (any(pos_v)) {
+    uv <- u_vec[pos_v] - v_vec[pos_v]
+    vv <- v_vec[pos_v]
+    l1 <- ifelse(vv == 0, -Inf, log(-expm1(-vv)))
+    out[pos_v] <- log_add_exp(l1, uv)
+  }
+  if (any(!pos_v)) {
+    idx <- !pos_v
+    out[idx] <- log(1 + exp(u_vec[idx] - v_vec[idx]) - exp(-v_vec[idx]))
+  }
+  out
+}
+
 iso_Baranyi <- function(times, logN0, mu, lambda, logNmax) {
   
-  ## Comprobation using the "other" formulation  --> it does return the same
+  ln10 <- log(10)
+  u <- ln10 * mu * times
+  v <- ln10 * mu * lambda
+  d <- ln10 * (logNmax - logN0)
   
-  # mu <- mu*log(10)  # This one is defined in a different scale
-  # 
-  # inside <- exp(-mu * times) + exp(-mu*lambda) - exp(-mu*times - mu*lambda)
-  # A <- times + 1/mu*log(inside)
-  # 
-  # logN <- logN0 + mu/log(10)*A - 1/log(10)*log(1 + (exp(mu*A) - 1)/(10^(logNmax - logN0)))
+  ln_num <- log_baranyi_num(u, v)
   
-  num <- 1 + exp(log(10)*mu*(times - lambda)) - exp(-log(10)*mu*lambda)
-  den <- exp(log(10)*mu*(times-lambda)) - exp(-log(10)*mu*lambda) + 10^(logNmax - logN0)
-  logN <- logNmax + log10(num/den)
+  if (d >= 0) {
+    ln_em1d <- if (d == 0) -Inf else if (d > 700) d else log(expm1(d))
+    ln_den <- log_add_exp(ln_num, ln_em1d)
+    logN <- logNmax + (ln_num - ln_den) / ln10
+  } else {
+    num <- 1 + exp(u - v) - exp(-v)
+    den <- exp(u - v) - exp(-v) + exp(d)
+    logN <- logNmax + log10(num / den)
+  }
   
   logN
   
@@ -46,22 +77,7 @@ iso_Baranyi <- function(times, logN0, mu, lambda, logNmax) {
 #'
 iso_Baranyi_noLag <- function(times, logN0, mu, logNmax) {
   
-  ## Comprobation using the "other" formulation  --> it does return the same
-  
-  # mu <- mu*log(10)  # This one is defined in a different scale
-  # 
-  # inside <- exp(-mu * times) + exp(-mu*lambda) - exp(-mu*times - mu*lambda)
-  # A <- times + 1/mu*log(inside)
-  # 
-  # logN <- logN0 + mu/log(10)*A - 1/log(10)*log(1 + (exp(mu*A) - 1)/(10^(logNmax - logN0)))
-  
-  lambda <- 0
-  
-  num <- 1 + exp(log(10)*mu*(times - lambda)) - exp(-log(10)*mu*lambda)
-  den <- exp(log(10)*mu*(times-lambda)) - exp(-log(10)*mu*lambda) + 10^(logNmax - logN0)
-  logN <- logNmax + log10(num/den)
-  
-  logN
+  iso_Baranyi(times, logN0, mu, lambda = 0, logNmax)
   
 }
 
@@ -78,13 +94,13 @@ iso_Baranyi_noLag <- function(times, logN0, mu, logNmax) {
 #'
 iso_Baranyi_noStat <- function(times, logN0, mu, lambda) {
   
-  mu <- mu*log(10)  # This one is defined in a different scale
-
-  inside <- exp(-mu * times) + exp(-mu*lambda) - exp(-mu*times - mu*lambda)
-  A <- times + 1/mu*log(inside)
-
-  logN <- logN0 + mu/log(10)*A # - 1/log(10)*log(1 + (exp(mu*A) - 1)/(10^(logNmax - logN0)))
-
+  ln10 <- log(10)
+  u <- ln10 * mu * times
+  v <- ln10 * mu * lambda
+  
+  ln_num <- log_baranyi_num(u, v)
+  logN <- logN0 + ln_num / ln10
+  
   logN
   
 }
@@ -157,11 +173,26 @@ logistic_model <- function(times, logN0, mu, lambda, C) {
 #' 
 richards_model <- function(times, logN0, mu, lambda, C, nu) {
   
-  # mu <- mu/log(10)
+  if (nu == 0) {
+    return(iso_repGompertz(times, logN0, C, mu, lambda))
+  }
+  if (nu <= -1) {
+    return(rep(NA_real_, length(times)))
+  }
   
-  exp_part <- 1 + nu + mu/C*(1+nu)^(1 + 1/nu)*(lambda-times)
+  exp_part <- 1 + nu + mu / C * (1 + nu)^(1 + 1 / nu) * (lambda - times)
   
-  logN <- logN0 + C*(1 + nu*exp(exp_part))^(-1/nu)
+  if (nu > 0) {
+    log_inner <- ifelse(exp_part > 700, log(nu) + exp_part, log1p(nu * exp(pmin(exp_part, 700))))
+    logN <- logN0 + C * exp(-log_inner / nu)
+  } else {
+    log_mag <- log(abs(nu)) + exp_part
+    logN <- ifelse(
+      log_mag >= 0,
+      logN0,
+      logN0 + C * exp(-log(-expm1(pmin(log_mag, 0))) / nu)
+    )
+  }
   
   logN
   
@@ -250,7 +281,7 @@ bilinear_stationary <- function(times, logN0, mu, logNmax) {
 #'
 #'
 predict_isothermal_growth <- function(model_name, times, model_pars, check = TRUE,
-                                      logbase_mu = 10, logbase_logN = 10) {
+                                      logbase_mu = logbase_logN, logbase_logN = 10) {
 
   ## Check the model parameters
   

@@ -38,16 +38,20 @@ pred_coupled_baranyi <- function(p, temp, times) {
   sq_mu <- pred_sqmu(p, temp)
   mu <- sq_mu^2
   
-  # ## Apply the primary model
+  # ## Apply the primary model (mu is in ln CFU/time; iso_Baranyi expects log10)
 
-  inside <- exp(-mu * times) + exp(-mu*lambda) - exp(-mu*times - mu*lambda)
-  A <- times + 1/mu*log(inside)
-
-  logN <- p$logN0 + mu/log(10)*A - 1/log(10)*log(1 + (exp(mu*A) - 1)/(10^(p$logNmax - p$logN0))) 
-  
-  ## Correct for cases where mu == 0
-
-  logN[mu == 0] <- p$logN0
+  n_pts <- max(length(times), length(mu), length(lambda))
+  logN <- numeric(n_pts)
+  t_vec <- rep_len(times, n_pts)
+  mu_vec <- rep_len(mu, n_pts)
+  lam_vec <- rep_len(lambda, n_pts)
+  for (i in seq_len(n_pts)) {
+    if (mu_vec[i] == 0) {
+      logN[i] <- p$logN0
+    } else {
+      logN[i] <- iso_Baranyi(t_vec[i], p$logN0, mu_vec[i] / log(10), lam_vec[i], p$logNmax)
+    }
+  }
   
   ## Return
   
@@ -173,7 +177,7 @@ cost_coupled_twosteps <- function(p, this_data,
 #' This function implements the methodology suggested by Garre et al. (2025; doi: 10.1016/j.ijfoodmicro.2025.111078)
 #' for the Baranyi-Ratkowsky model. Rather than fitting independent models for mu and lambda,
 #' this approach considers a link between both secondary models, reducing the number of 
-#' unknown parameters from 3 to 4.
+#' unknown parameters from 4 to 3.
 #' 
 #' The function implements too modes of fitting: two-steps and one-step. Please see the respective sections
 #' for further information.
@@ -401,7 +405,8 @@ fit_coupled_growth <- function(fit_data, start,
     my_fit <- modFit(cost_coupled_onestep, 
                      start,
                      this_data = fit_data,
-                     known = known
+                     known = known,
+                     ...
     )
     
     ## Output
@@ -409,6 +414,8 @@ fit_coupled_growth <- function(fit_data, start,
     out <- list(fit = my_fit,
                 mode = "one_step",
                 weight = weight,
+                logbase_mu = logbase_mu,
+                logbase_logN = logbase_logN,
                 data = select(fit_data, "temp", "time", "logN"),
                 known = known
     )

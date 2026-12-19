@@ -157,7 +157,9 @@ predict_MCMC_growth <- function(MCMCfit,
                         ~ predict_dynamic_growth(times, env_conditions,
                                                  as.list(.x),
                                                  .y,
-                                                 formula = formula)
+                                                 formula = formula,
+                                                 logbase_mu = MCMCfit$logbase_mu,
+                                                 logbase_logN = MCMCfit$logbase_logN)
                         ) %>%
         map(~.$simulation) %>%
         imap_dfr(~ mutate(.x, sim = .y))

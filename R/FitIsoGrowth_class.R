@@ -148,7 +148,7 @@ vcov.FitIsoGrowth <- function(object, ...) {
     if (!is.numeric(covar)) {
         warning("Cannot estimate covariance; system is singular")
         
-        param  <- object$par
+        param  <- coef(object)
         p      <- length(param)
         
         covar <- matrix(data = NA, nrow = p, ncol = p)
@@ -159,8 +159,8 @@ vcov.FitIsoGrowth <- function(object, ...) {
     
     ## Scale the variance
     
-    rdf <- object$fit_results$df.residual
-    resvar <- object$fit_results$ssr/rdf
+    rdf <- object$fit$df.residual
+    resvar <- object$fit$ssr/rdf
     
     covar*resvar
     
@@ -218,7 +218,8 @@ predict.FitIsoGrowth <- function(object, times = NULL, ...) {
     my_model$model <- object$model
     
     pred <- predict_growth(times, my_model, check = FALSE,
-                           logbase_mu = object$logbase_mu)
+                           logbase_mu = object$logbase_mu,
+                           logbase_logN = object$logbase_logN)
     
     
     # pred <- predict_isothermal_growth(object$model,

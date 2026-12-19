@@ -136,7 +136,7 @@ vcov.FitCoupledGrowth <- function(object, ...) {
   if (!is.numeric(covar)) {
     warning("Cannot estimate covariance; system is singular")
     
-    param  <- object$par
+    param  <- coef(object)
     p      <- length(param)
     
     covar <- matrix(data = NA, nrow = p, ncol = p)
@@ -190,7 +190,7 @@ fitted.FitCoupledGrowth <- function(object, ...) {
 #' 
 logLik.FitCoupledGrowth <- function(object, ...) {
   
-  n <- nrow(object$data)
+  n <- length(residuals(object))
   sigma <- sqrt(object$fit$ssr/object$fit$df.residual)
   
   lL <- - n/2*log(2*pi) -n/2 * log(sigma^2) - 1/2/sigma^2*object$fit$ssr
@@ -221,7 +221,11 @@ AIC.FitCoupledGrowth <- function(object, ..., k=2) {
   
   ## Calculate the penalty
   
-  n <- nrow(object$data)
+  n <- length(residuals(object))
+  
+  if (n <= p + 1) {
+    return(NA_real_)
+  }
   
   penalty <- (k*p^2 + k*p)/(n - p - 1)
   

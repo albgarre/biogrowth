@@ -141,20 +141,39 @@ predict_dynamic_growth <- function(times, env_conditions, primary_pars,
 
     my_env <- approx_env(env_conditions)
 
-    yini <- c(Q = primary_pars_calc$Q0,
-              N = primary_pars_calc$N0
-              )
+    if (primary_pars_calc$Q0 > 0) {
+        yini <- c(q = log(primary_pars_calc$Q0),
+                  N = primary_pars_calc$N0
+                  )
 
-    ## Make the simulation
+        ## Make the simulation
 
-    my_sim <- ode(yini, times, dBaranyi, primary_pars_calc,
-                  env_func = my_env,
-                  sec_models = secondary_models,
-                  ...
-    ) %>%
-        as.data.frame() %>%
-        as_tibble() %>%
-        mutate(logN = log(.data$N, base = logbase_logN))
+        my_sim <- ode(yini, times, dBaranyi, primary_pars_calc,
+                      env_func = my_env,
+                      sec_models = secondary_models,
+                      ...
+        ) %>%
+            as.data.frame() %>%
+            as_tibble() %>%
+            mutate(Q = exp(.data$q),
+                   logN = log(.data$N, base = logbase_logN)) %>%
+            dplyr::select("time", "Q", "N", "logN")
+    } else {
+        yini <- c(Q = primary_pars_calc$Q0,
+                  N = primary_pars_calc$N0
+                  )
+
+        ## Make the simulation
+
+        my_sim <- ode(yini, times, dBaranyi, primary_pars_calc,
+                      env_func = my_env,
+                      sec_models = secondary_models,
+                      ...
+        ) %>%
+            as.data.frame() %>%
+            as_tibble() %>%
+            mutate(logN = log(.data$N, base = logbase_logN))
+    }
 
     ## Calculate the gammas
 
